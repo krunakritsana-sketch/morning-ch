@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+
+  <title>ระบบทะเบียนประวัตินักเรียน</title>
+  <meta name="description" content="ระบบทะเบียนประวัตินักเรียน - บันทึกและค้นหาข้อมูลนักเรียนออนไลน์">
+
+  <!-- ===== Open Graph: แสดงตัวอย่างลิงก์สวย ๆ ใน LINE / Facebook / Messenger ===== -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ระบบทะเบียนประวัตินักเรียน">
+  <meta property="og:title" content="ระบบทะเบียนประวัตินักเรียน">
+  <meta property="og:description" content="บันทึกและค้นหาข้อมูลประวัตินักเรียนออนไลน์">
+  <meta property="og:image" content="https://s.imgz.io/2026/12/02/-logo-....4cb6cbccc92ec9b5.th.png">
+  <meta property="og:url" content="https://YOUR-SITE.netlify.app/">
+  <meta name="twitter:card" content="summary">
+
+  <!-- ===== Icon ===== -->
+  <link rel="icon" type="image/png" href="https://s.imgz.io/2026/12/02/-logo-....4cb6cbccc92ec9b5.th.png">
+  <link rel="apple-touch-icon" href="https://s.imgz.io/2026/12/02/-logo-....4cb6cbccc92ec9b5.th.png">
+
+  <!-- ===== เร่งความเร็วการเชื่อมต่อ ===== -->
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100vh;          /* fallback เบราว์เซอร์เก่า */
+      height: 100dvh;         /* กัน address bar มือถือบัง */
+      overflow: hidden;       /* ไม่มี scrollbar */
+      background: #ffffff;
+      font-family: 'Sarabun', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+      overscroll-behavior: none;   /* กันเด้ง / pull-to-refresh ซ้อน */
+    }
+
+    /* ===== iframe เต็มจอ ไม่มีขอบ ===== */
+    #app-frame {
+      position: fixed;
+      top: env(safe-area-inset-top, 0);
+      right: env(safe-area-inset-right, 0);
+      bottom: env(safe-area-inset-bottom, 0);
+      left: env(safe-area-inset-left, 0);
+      width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      border: 0;
+      outline: 0;
+      display: block;
+      background: #ffffff;
+    }
+
+    /* ===== Loading screen ===== */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+      color: #ffffff;
+      text-align: center;
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .logo {
+      width: 110px;
+      height: 110px;
+      object-fit: contain;
+      border-radius: 24px;
+      background: #ffffff;
+      padding: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .app-name { font-size: clamp(1.2rem, 5vw, 1.7rem); font-weight: 600; }
+    .status   { font-size: .95rem; opacity: .85; }
+
+    .spinner {
+      width: 42px; height: 42px;
+      border: 4px solid rgba(255,255,255,.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin .9s linear infinite;
+    }
+
+    #slow { display: none; flex-direction: column; align-items: center; gap: 10px; font-size: .9rem; opacity: .9; }
+    #slow.show { display: flex; }
+    #slow button {
+      font-family: inherit; font-size: .95rem; font-weight: 600;
+      padding: 10px 22px; border: 0; border-radius: 999px;
+      background: #ffffff; color: #1e3a8a; cursor: pointer;
+    }
+
+    @keyframes spin  { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  </style>
+</head>
+<body>
+
+  <!-- Loading screen -->
+  <div id="loader" role="status" aria-live="polite">
+    <img class="logo"
+         src="https://s.imgz.io/2026/12/02/-logo-....4cb6cbccc92ec9b5.th.png"
+         alt="โลโก้ระบบทะเบียนประวัตินักเรียน"
+         onerror="this.style.display='none'">
+    <div class="app-name">ระบบทะเบียนประวัตินักเรียน</div>
+    <div class="spinner"></div>
+    <div class="status">กำลังโหลดระบบ กรุณารอสักครู่...</div>
+    <div id="slow">
+      <span>การเชื่อมต่อช้ากว่าปกติ</span>
+      <button type="button" onclick="location.reload()">โหลดใหม่</button>
+    </div>
+  </div>
+
+  <!-- Web App -->
+  <iframe id="app-frame"
+          title="ระบบทะเบียนประวัตินักเรียน"
+          allow="fullscreen"
+          allowfullscreen
+          referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ===== ตั้งค่า =====
+      var APP_URL = 'https://script.google.com/macros/s/AKfycbwudmQ6vJ6ugt8XXXJGJicc-vc0nltHLsZ06UnZoUJYIBB5UwynsWASVyUbsz679WiN/exec';
+      var SLOW_AFTER_MS  = 12000;  // แสดงปุ่ม "โหลดใหม่" ถ้าช้าเกินนี้
+      var FORCE_HIDE_MS  = 30000;  // ซ่อน loader อัตโนมัติ (กันค้าง)
+
+      var frame  = document.getElementById('app-frame');
+      var loader = document.getElementById('loader');
+      var slow   = document.getElementById('slow');
+      var hidden = false;
+
+      function hideLoader() {
+        if (hidden) return;
+        hidden = true;
+        loader.classList.add('hide');
+        setTimeout(function () { loader.remove(); }, 700);
+      }
+
+      // ผูก event ก่อนใส่ src เพื่อไม่ให้พลาด load event
+      frame.addEventListener('load', function () {
+        setTimeout(hideLoader, 400); // หน่วงเล็กน้อยให้หน้าภายใน render เสร็จ
+      });
+
+      // ส่งต่อ query string (เช่น ?id=123) ไปยัง Web App
+      // ตัดพารามิเตอร์ติดตามของ Facebook / LINE ออก
+      var params = new URLSearchParams(location.search);
+      ['fbclid', 'openExternalBrowser', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
+        params.delete(k);
+      });
+      var qs = params.toString();
+      frame.src = APP_URL + (qs ? '?' + qs : '');
+
+      setTimeout(function () { if (!hidden) slow.classList.add('show'); }, SLOW_AFTER_MS);
+      setTimeout(hideLoader, FORCE_HIDE_MS);
+
+      // แก้ความสูงจอในเบราว์เซอร์เก่าที่ไม่รองรับ dvh (เช่น LINE/FB in-app รุ่นเก่า)
+      if (!(window.CSS && CSS.supports && CSS.supports('height', '100dvh'))) {
+        var setH = function () {
+          var h = window.innerHeight + 'px';
+          document.documentElement.style.height = h;
+          document.body.style.height = h;
+          frame.style.height = h;
+        };
+        setH();
+        window.addEventListener('resize', setH);
+        window.addEventListener('orientationchange', setH);
+      }
+    })();
+  </script>
+</body>
+</html>
